@@ -58,6 +58,18 @@ Questions transversales: 1. Aucune flèche ne remonte vers le paquetage ui, parc
 2. Je trouve que la classe ¨TripPlanner¨ est bien écrite, car elle possède une seule responsabilité, qui est la planification des trajets. Ses méthodes portent des noms explicites, comme ¨planByBus()¨ et ¨toRides()¨. Elle respecte également la séparation des responsabilités en déléguant la construction du graphe à ¨BusNetwork¨ et la recherche du plus court chemin à ¨ShortestPath¨. Puis, la classe ¨Customer¨ est plus difficile à lire, car elle gère plusieurs comportements, comme les états du client, les montées et descentes, les correspondances, les paiements et la concurrence. Malgré des noms de méthodes explicites, la quantité d'interactions avec les autres classes rend son fonctionnement plus difficile à comprendre. Une amélioration possible serait de séparer les comportements propres à chaque mode de transport.
 
 3. Pour ajouter un troisième mode de transport, il faudrait créer les classes ¨Bike¨, ¨BikeRide¨ et ¨BikeStation¨ pour représenter les vélos, leurs trajets et leurs stations. Il faudrait modifier ¨Ride¨, ¨Customer¨, ¨TripPlanner¨ et ¨CustomerSpawner¨ pour intégrer ce nouveau mode de déplacement, ainsi que ¨Simulation¨ pour gérer les vélos à chaque tick. Enfin, il faudrait adapter ¨CityMap¨, ¨Settings¨, ¨Fares¨, ¨Metrics¨, ¨Snapshot¨, ¨CustomerView¨, ¨VehicleView¨, ¨VehicleRenderer¨ et ¨SimulationPanel¨ afin de gérer les stations, les paramètres, les tarifs, les statistiques et l'affichage des vélos.
+
+Questions faites:
+
+3. Pourquoi ce calcul se fait-il dans Snapshot.capture (thread du moteur) et pas dans l'interface ? R: Le calcul se fait dans Snapshot.capture() sur le thread du moteur afin de garantir que les statistiques correspondent à un état cohérent de la simulation. Cela permet également d'éviter des calculs répétitifs lors du rafraîchissement de l'interface graphique et de respecter la séparation des responsabilités entre le moteur et l'affichage.
+
+Pourquoi « somme des passagers ÷ somme des places » et pas « moyenne des taux de chaque bus » ? (Ces deux calculs donnent-ils le même résultat ?) R: La division de la somme des passagers par la somme des places permet de tenir compte de la capacité de chaque bus. À l'inverse, la moyenne des taux individuels donne la même importance à chaque bus, indépendamment de sa capacité. Les deux calculs donnent le même résultat lorsque tous les bus ont la même capacité, mais peuvent donner des résultats différents lorsque leurs capacités varient.
+
+Justification: J'ai utilisé la structure de données List<VehicleView> pour parcourir les véhicules et sélectionner uniquement les bus. Un seul parcours permet de calculer la somme des passagers, la somme des places et d'identifier le bus le plus chargé. Le taux d'occupation global tient compte de la capacité de chaque bus, contrairement à la moyenne des taux individuels. Le calcul est effectué dans Snapshot.capture() afin de transmettre des statistiques cohérentes à l'interface graphique. La complexité temporelle est O(n), puisque chaque véhicule est parcouru une seule fois. La complexité spatiale supplémentaire est O(1), car seul un nombre fixe de variables est utilisé.
+
+Signé: Carlos Herrera-Goya
+
+
  
 
 

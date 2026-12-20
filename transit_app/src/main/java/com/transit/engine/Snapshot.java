@@ -46,14 +46,50 @@ public record Snapshot(long tick, List<VehicleView> vehicles, List<CustomerView>
             }
         }
         // TODO Q2 (★) : compter les clients en attente par ligne (Map<Integer, Integer>) — voir docs/QUESTIONS.md
-        // TODO Q3 (★) : taux d'occupation moyen des bus et bus le plus chargé — voir docs/QUESTIONS.md
+        // Fait en bas Q3 (★) : taux d'occupation moyen des bus et bus le plus chargé — voir docs/QUESTIONS.md
+        BusOccupancy occupancy = calculateBusOccupancy(vehicles);
         int fullBuses = (int) buses.stream().filter(Bus::isFull).count();
         Stats stats = new Stats(metrics.spawned(), customers.size() - inTransit, inTransit, metrics.delivered(),
                 metrics.transfers(), metrics.averageWaitMinutes(), metrics.longestWaitMinutes(), metrics.averageTripMinutes(), fullBuses,
                 metrics.busFares(), metrics.busRevenueCents(), metrics.uberFares(), metrics.uberRevenueCents(),
-                metrics.averageTripPriceCents());
+                metrics.averageTripPriceCents(), occupancy);
 
         return new Snapshot(tick, vehicles, waiting, stats, System.nanoTime(), tickPeriodNanos);
+    }
+
+    //Q3
+    private static BusOccupancy calculateBusOccupancy(
+            List<VehicleView> vehicles) {
+
+        long totalPassengers = 0;
+        long totalCapacity = 0;
+
+        VehicleView busiestBus = null;
+        double highestRate = -1;
+
+        for (VehicleView vehicle : vehicles) {
+
+            if (vehicle.kind() != VehicleView.Kind.BUS) {
+                continue;
+            }
+
+            totalPassengers += vehicle.passengers();
+            totalCapacity += vehicle.capacity();
+
+            double rate =
+                    (double) vehicle.passengers() / vehicle.capacity();
+
+            if (rate > highestRate) {
+                highestRate = rate;
+                busiestBus = vehicle;
+            }
+        }
+
+        double averageRate = totalCapacity == 0
+                ? 0.0
+                : (double) totalPassengers / totalCapacity * 100;
+
+        return new BusOccupancy(averageRate, busiestBus);
     }
 
     private static CustomerView view(Customer c) {
@@ -71,6 +107,11 @@ public record Snapshot(long tick, List<VehicleView> vehicles, List<CustomerView>
     public record Stats(long spawned, long waiting, long inTransit, long delivered, long transfers,
                         double averageWaitMinutes, double longestWaitMinutes, double averageTripMinutes, int fullBuses,
                         long busFares, long busRevenueCents, long uberFares, long uberRevenueCents,
-                        double averageTripPriceCents) {
+                        double averageTripPriceCents, BusOccupancy busOccupancy) {
+    }
+
+    public record BusOccupancy(
+            double averageRate,
+            VehicleView busiestBus) {
     }
 }
