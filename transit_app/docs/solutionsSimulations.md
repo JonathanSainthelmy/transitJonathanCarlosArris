@@ -73,6 +73,12 @@ Signé: Carlos Herrera-Goya
 
 Signé: Carlos Herrera-Goya
 
+13. Pourquoi la fin de invokeAll() garantit-elle la visibilité des écritures (happens-before) ? R: "invokeAll()" bloque le thread du moteur jusqu'à la fin de toutes les tâches parallèles. La récupération de chaque résultat avec "Future.get()" garantit également que les écritures effectuées par les threads de travail sont visibles par le moteur. Cela permet de commencer la phase suivante avec des données à jour, sans chevauchement entre les phases.
+Pourquoi davantage de threads ne signifie-t-il pas toujours de meilleures performances ? R: L'augmentation du nombre de threads permet de répartir le travail, mais entraîne également des coûts de synchronisation, de gestion des tâches et de contention sur les ressources partagées. De plus, certaines phases du moteur restent séquentielles et le rythme maximal visé en ×16 est de 320 ticks/s.
+J'ai utilisé un ExecutorService à taille fixe pour contrôler le nombre de threads exécutant les phases parallèles de la simulation. Les listes d'agents sont divisées en tranches à l'aide de subList(), puis traitées par des tâches Callable. La méthode invokeAll() synchronise la fin des tâches avant de passer à la phase suivante. La complexité temporelle du parcours des agents est de O(C + U), avec C le nombre de clients et U le nombre d'Uber, sans compter leurs calculs internes. Dans des conditions idéales, ce travail peut être réparti entre N threads. La complexité spatiale supplémentaire est de O(N) pour la gestion des tâches et des threads.
+
+Signé: Carlos Herrera-Goya
+
 
 
 
