@@ -28,8 +28,67 @@ record RoadLayout(List<Point> intersections, List<Edge> roads) {
 
     // TODO Q15 (★★★) : second mode de génération : une ville en damier (tableau 2D) — voir docs/QUESTIONS.md
     static RoadLayout generate(Settings.City city, Random rng) {
-        List<Point> intersections = sampleIntersections(city, rng);
-        return new RoadLayout(intersections, gabrielGraph(intersections));
+        return switch (city.roadLayout()) {
+            case "organique" -> {
+                List<Point> intersections = sampleIntersections(city, rng);
+                yield new RoadLayout(intersections, gabrielGraph(intersections));
+            }
+            case "damier" -> generateGrid(city, rng);
+            default -> throw new IllegalArgumentException(
+                    "Type de route inconnu : " + city.roadLayout()
+            );
+        };
+    }
+    static RoadLayout generateGrid(Settings.City city, Random rng) {
+        double spacing = city.intersectionSpacing();
+
+        int columns = (int) Math.floor(
+                (city.width() - 2 * MARGIN) / spacing
+        ) + 1;
+
+        int rows = (int) Math.floor(
+                (city.height() - 2 * MARGIN) / spacing
+        ) + 1;
+
+        double jitter = Math.min(6, spacing * 0.1);
+
+        int[][] grid = new int[rows][columns];
+        List<Point> intersections = new ArrayList<>();
+        List<Edge> roads = new ArrayList<>();
+
+        // Créer les intersections
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < columns; c++) {
+                double x = MARGIN + c * spacing
+                        + (rng.nextDouble() * 2 - 1) * jitter;
+
+                double y = MARGIN + r * spacing
+                        + (rng.nextDouble() * 2 - 1) * jitter;
+
+                x = Math.max(MARGIN, Math.min(city.width() - MARGIN, x));
+                y = Math.max(MARGIN, Math.min(city.height() - MARGIN, y));
+
+                grid[r][c] = intersections.size();
+                intersections.add(new Point(x, y));
+            }
+        }
+
+        // Relier chaque intersection à droite et en dessous
+        for (int r = 0; r < rows; r++) {
+            for (int c = 0; c < columns; c++) {
+                int current = grid[r][c];
+
+                if (c + 1 < columns) {
+                    roads.add(new Edge(current, grid[r][c + 1]));
+                }
+
+                if (r + 1 < rows) {
+                    roads.add(new Edge(current, grid[r + 1][c]));
+                }
+            }
+        }
+
+        return new RoadLayout(intersections, roads);
     }
 
     /**

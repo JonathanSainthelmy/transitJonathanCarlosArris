@@ -14,6 +14,8 @@ import java.lang.reflect.InvocationTargetException;
 import java.nio.file.Path;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
+import com.transit.map.CityReport;
+import java.sql.SQLException;
 
 /**
  * Point d'entrée : choix du scénario, démarrage à froid (SQLite -> RAM), thread du moteur, fenêtre Swing.
@@ -40,8 +42,11 @@ public class Main {
         System.out.printf("[Carte] %d nœuds, %d arêtes, %d lignes de bus (%d demandées), chargée en %d ms%n",
                 map.nodeCount(), map.edges().size(), map.busLines().size(), settings.city().busLines(),
                 (System.nanoTime() - start) / 1_000_000);
-
-        // TODO Q9 (★★) : statistiques des lignes calculées en SQL sur transit.db (SELECT, JOIN, GROUP BY) — voir docs/QUESTIONS.md
+        try {
+            CityReport.print(Path.of("transit.db"));
+        } catch (SQLException e) {
+            e.printStackTrace();
+        }
         Simulation simulation = new Simulation(map, settings);
         simulation.start();
 
