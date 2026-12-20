@@ -50,7 +50,7 @@ public record Snapshot(long tick, List<VehicleView> vehicles, List<CustomerView>
         BusOccupancy occupancy = calculateBusOccupancy(vehicles);
         int fullBuses = (int) buses.stream().filter(Bus::isFull).count();
         Stats stats = new Stats(metrics.spawned(), customers.size() - inTransit, inTransit, metrics.delivered(),
-                metrics.transfers(), metrics.averageWaitMinutes(), metrics.averageTripMinutes(), fullBuses,
+                metrics.transfers(), metrics.averageWaitMinutes(), metrics.longestWaitMinutes(), metrics.averageTripMinutes(), fullBuses,
                 metrics.busFares(), metrics.busRevenueCents(), metrics.uberFares(), metrics.uberRevenueCents(),
                 metrics.averageTripPriceCents(), occupancy);
 
@@ -105,7 +105,7 @@ public record Snapshot(long tick, List<VehicleView> vehicles, List<CustomerView>
 
     /** Les chiffres du tableau de bord à la fin du tick. Les durées sont en minutes simulées. */
     public record Stats(long spawned, long waiting, long inTransit, long delivered, long transfers,
-                        double averageWaitMinutes, double averageTripMinutes, int fullBuses,
+                        double averageWaitMinutes, double longestWaitMinutes, double averageTripMinutes, int fullBuses,
                         long busFares, long busRevenueCents, long uberFares, long uberRevenueCents,
                         double averageTripPriceCents, BusOccupancy busOccupancy) {
     }

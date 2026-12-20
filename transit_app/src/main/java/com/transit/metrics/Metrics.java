@@ -2,6 +2,7 @@ package com.transit.metrics;
 
 import com.transit.model.Time;
 import java.util.concurrent.atomic.LongAdder;
+import java.util.concurrent.atomic.AtomicLong;
 
 /**
  * Les compteurs globaux du tableau de bord, mis à jour en même temps par les clients pendant la phase parallèle.
@@ -22,6 +23,7 @@ public final class Metrics {
     private final LongAdder uberFares = new LongAdder();
     private final LongAdder uberRevenueCents = new LongAdder();
     private final LongAdder deliveredTripsPriceCents = new LongAdder();
+    private final AtomicLong longestWaitTicks = new AtomicLong(0);
 
     public void recordSpawn() {
         spawned.increment();
@@ -31,6 +33,10 @@ public final class Metrics {
     public void recordBoarding(long waitTicks) {
         boarded.increment();
         totalWaitTicks.add(waitTicks);
+        longestWaitTicks.accumulateAndGet(waitTicks, Math::max);
+    }
+    public long longestWaitMinutes() {
+        return (long) Time.ticksToMinutes(longestWaitTicks.get());
     }
 
     /**
