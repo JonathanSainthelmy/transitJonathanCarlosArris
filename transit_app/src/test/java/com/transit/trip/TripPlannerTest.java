@@ -4,9 +4,10 @@ import com.transit.map.MapGenerator;
 import com.transit.model.BusLine;
 import com.transit.model.CityMap;
 import com.transit.model.TestMaps;
-
+import static org.junit.jupiter.api.Assertions.assertSame;
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -77,5 +78,34 @@ class TripPlannerTest {
         List<Integer> lineStops = line.nodeIds().stream().filter(map::isStop).toList();
         int a = lineStops.get(0), b = lineStops.get(1);
         assertEquals(List.of(new BusRide(line.number(), a, b)), planner.planByBus(a, b));
+    }
+
+    //Q7 tests
+    @Test
+    void sameTripReusesCachedRoute() {
+
+        TripPlanner planner = new TripPlanner(
+                TestMaps.cross(), TRANSFER_MINUTES);
+
+        List<BusRide> first = planner.planByBus(0, 3);
+        List<BusRide> second = planner.planByBus(0, 3);
+
+        assertEquals(first, second);
+        assertSame(first, second);
+    }
+
+    //Q7Test
+    @Test
+    void cachedRouteIsImmutable() {
+
+        TripPlanner planner = new TripPlanner(
+                TestMaps.cross(), TRANSFER_MINUTES);
+
+        List<BusRide> rides = planner.planByBus(0, 3);
+
+        assertThrows(
+                UnsupportedOperationException.class,
+                () -> rides.clear()
+        );
     }
 }
