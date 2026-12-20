@@ -26,6 +26,13 @@ class MapGeneratorTest {
     private static final long SEED = Settings.defaults().seed();
 
     private final CityMap map = MapGenerator.generate(CITY, SEED);
+    private static final Settings.City GRID_CITY = new Settings.City(
+            CITY.width(),
+            CITY.height(),
+            CITY.intersectionSpacing(),
+            CITY.busLines(),
+            "damier"
+    );
 
     @Test
     void sameSeedGivesSameCity() {
@@ -65,7 +72,7 @@ class MapGeneratorTest {
                 Edge e = edges.get(i), f = edges.get(j);
                 boolean shareNode = e.a() == f.a() || e.a() == f.b() || e.b() == f.a() || e.b() == f.b();
                 if (!shareNode) {
-                    assertFalse(properlyIntersect(e, f), e + " crosses " + f);
+                    assertFalse(properlyIntersect(map, e, f), e + " crosses " + f);
                 }
             }
         }
@@ -107,6 +114,42 @@ class MapGeneratorTest {
                 line -> transfers.get(line).stream().mapToInt(Integer::intValue).toArray());
         assertEquals(transfers.keySet(), reachable);
     }
+    @Test
+    void gridModeGeneratesConnectedCity() {
+        CityMap gridMap = MapGenerator.generate(GRID_CITY, SEED);
+
+        assertTrue(gridMap.nodeCount() > 0);
+
+        assertEquals(
+                gridMap.nodeCount(),
+                reachableFrom(0, id -> gridMap.neighbors(id)).size()
+        );
+    }
+
+    @Test
+    void gridModeGeneratesRoadsWithoutCrossings() {
+        CityMap gridMap = MapGenerator.generate(GRID_CITY, SEED);
+
+        List<Edge> edges = gridMap.edges();
+
+        for (int i = 0; i < edges.size(); i++) {
+            for (int j = i + 1; j < edges.size(); j++) {
+                Edge e = edges.get(i);
+                Edge f = edges.get(j);
+
+                boolean shareNode =
+                        e.a() == f.a() || e.a() == f.b()
+                                || e.b() == f.a() || e.b() == f.b();
+
+                if (!shareNode) {
+                    assertFalse(
+                            properlyIntersect(gridMap, e, f),
+                            e + " crosses " + f
+                    );
+                }
+            }
+        }
+    }
 
     // ------------------------------------------------------------------ outils
 
@@ -123,9 +166,17 @@ class MapGeneratorTest {
         return seen;
     }
 
-    private boolean properlyIntersect(Edge e, Edge f) {
-        Node p1 = map.node(e.a()), p2 = map.node(e.b()), q1 = map.node(f.a()), q2 = map.node(f.b());
-        double d1 = cross(q1, q2, p1), d2 = cross(q1, q2, p2), d3 = cross(p1, p2, q1), d4 = cross(p1, p2, q2);
+    private boolean properlyIntersect(CityMap currentMap, Edge e, Edge f) {
+        Node p1 = currentMap.node(e.a());
+        Node p2 = currentMap.node(e.b());
+        Node q1 = currentMap.node(f.a());
+        Node q2 = currentMap.node(f.b());
+
+        double d1 = cross(q1, q2, p1);
+        double d2 = cross(q1, q2, p2);
+        double d3 = cross(p1, p2, q1);
+        double d4 = cross(p1, p2, q2);
+
         return d1 * d2 < 0 && d3 * d4 < 0;
     }
 
