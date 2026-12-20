@@ -42,7 +42,22 @@ class StudentPanel extends JPanel {
         List<String> lines = new ArrayList<>();
         // TODO Q1 : plus longue attente avant de monter
         // TODO Q2 : clients en attente, ligne par ligne
-        // TODO Q3 : taux d'occupation moyen des bus et bus le plus chargé
+        // Fait Q3 : taux d'occupation moyen des bus et bus le plus chargé
+        Snapshot.BusOccupancy occupancy =
+                snapshot.stats().busOccupancy();
+
+        var busiest = occupancy.busiestBus();
+
+        String busiestText = busiest == null
+                ? "Aucun bus"
+                : busiest.id() + " (" + busiest.passengers()
+                + "/" + busiest.capacity() + ")";
+
+        lines.add(String.format(
+                "Occupation moyenne : %.0f %% — plus chargé : %s",
+                occupancy.averageRate(),
+                busiestText
+        ));
         // TODO Q8 : nombre de clients qui ont abandonné
         // TODO Q9 : statistiques des lignes calculées en SQL (ou dans la console)
         // TODO Q10 : nombre d'intersections dans la zone de K minutes autour de l'arrêt le plus desservi
