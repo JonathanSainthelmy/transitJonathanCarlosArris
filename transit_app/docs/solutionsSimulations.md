@@ -69,6 +69,12 @@ Justification: J'ai utilisé la structure de données List<VehicleView> pour par
 
 Signé: Carlos Herrera-Goya
 
+7. combien de paires au maximum ? Combien de mémoire ? Le cache doit-il être thread-safe ici (qui appelle planByBus, et sur quel thread) ? Mesurez le gain : temps passé dans planByBus sur 10 000 appels, avant et après. R: Avec 51 arrêts, le cache peut contenir au maximum 2 550 paires distinctes, puisque l'arrêt de départ doit être différent de celui d'arrivée. Le cache peut mémoriser jusqu'à 2 550 paires d'arrêts, chacune associée à une liste d'itinéraires List<BusRide>. Sa complexité spatiale est de O(P × L), où P représente le nombre de paires mémorisées et L le nombre maximal de segments par itinéraire. Le cache n'a pas besoin d'être thread-safe dans cette simulation. La méthode planByBus() est appelée par CustomerSpawner lors de la création de nouveaux clients, sur le thread simulation-engine. Cette phase est exécutée séquentiellement, donc aucun accès simultané au cache n'est effectué par plusieurs threads. L'utilisation d'un HashMap classique est donc suffisante, sans nécessiter de ConcurrentHashMap. Sur 10000 appels à "planByBus()", avant: 166,9208 ms, après: 75,7731 ms. L'exécution est d'environ 2,20 fois plus rapide avec le cache. Complexité: 0(P * L)
+
+Signé: Carlos Herrera-Goya
+
+
+
 
  
 
