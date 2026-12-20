@@ -15,6 +15,10 @@ import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JPanel;
+import com.transit.metrics.RunLog;
+
+import java.nio.file.Path;
+import javax.swing.JOptionPane;
 
 /**
  * Panneau de droite : heure simulée, rythme du moteur, commandes de vitesse et statistiques.
@@ -44,7 +48,7 @@ class DashboardPanel extends JPanel {
     private final FaresSection fares;
     private final UberQueuePanel uberQueue = new UberQueuePanel();
     private final StudentPanel student = new StudentPanel();
-
+    private final JButton saveSession = new JButton("Enregistrer la séance");
     private long lastTick;
     private long lastMeasureNanos = System.nanoTime();
     private double measuredTicksPerSecond;
@@ -72,7 +76,34 @@ class DashboardPanel extends JPanel {
         rushHour.setAlignmentX(Component.LEFT_ALIGNMENT);
         rushHour.addActionListener(e -> simulation.spawner().setRushHour(!simulation.spawner().isRushHour()));
         add(rushHour);
-        // TODO Q4 (★) : bouton « Enregistrer la séance » qui écrit dans la table run_stats (JDBC) — voir docs/QUESTIONS.md
+        saveSession.setAlignmentX(Component.LEFT_ALIGNMENT);
+
+        saveSession.addActionListener(e -> {
+            try {
+                RunLog.save(
+                        Path.of("transit.db"),
+                        simulation.seed(),
+                        simulation.snapshot()
+                );
+
+                JOptionPane.showMessageDialog(
+                        this,
+                        "La séance a été enregistrée avec succès !",
+                        "Enregistrement",
+                        JOptionPane.INFORMATION_MESSAGE
+                );
+
+            } catch (RuntimeException ex) {
+                JOptionPane.showMessageDialog(
+                        this,
+                        "Erreur lors de l'enregistrement : " + ex.getMessage(),
+                        "Erreur",
+                        JOptionPane.ERROR_MESSAGE
+                );
+            }
+        });
+
+        add(saveSession);
         add(Box.createVerticalStrut(25));
         add(label("Clients", 12));
         add(waiting);

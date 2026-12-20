@@ -55,11 +55,14 @@ public final class Simulation implements Runnable {
     private volatile int speed = 1;
     private volatile boolean paused;
     private volatile Snapshot snapshot;
+    private final long seed;
 
     public Simulation(CityMap map, Settings settings) {
         Random random = new Random(settings.seed());
+        this.seed = settings.seed();
         this.ticksPerSecond = settings.ticksPerSecond();
         this.fares = Fares.of(settings.fares());
+
         addBuses(map, settings.fleet());
         List<Integer> intersections = map.intersectionIds();
         for (int i = 1; i <= settings.fleet().ubers(); i++) {
@@ -69,6 +72,9 @@ public final class Simulation implements Runnable {
         TripPlanner planner = new TripPlanner(map, settings.customers().transferMinutes());
         spawner = new CustomerSpawner(map, planner, random, settings.customers());
         publishSnapshot();
+    }
+    public long seed() {
+        return seed;
     }
 
     /** Les bus d'une ligne s'appellent 14A, 14B... et sont répartis également sur l'aller-retour. */
