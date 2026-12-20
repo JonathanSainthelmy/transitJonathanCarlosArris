@@ -9,3 +9,10 @@
 | defaut   | 16:25 | 30 | 1 | 27.1 min | 91.7 min | 5,72$ | 320 ticks/s |
 | ville-dense | 16:25 | 44 | 0 | 27.3 min | 91.1 min | 5,50$ | 320 ticks/s |
 | stress-test | 16:25 | 1005 | 0 | 12.8 min | 81.6 min | 5,34$ | 320 ticks/s |
+
+
+Les limites du modèle du transit:
+
+
+
+
