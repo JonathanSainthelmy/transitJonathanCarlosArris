@@ -15,7 +15,7 @@ import java.util.Properties;
  *
  * @param seed graine de tous les choix au hasard (ville, clients, errance des Uber)
  */
-public record Settings(long seed, City city, Fleet fleet, Customers customers, Fares fares, int ticksPerSecond) {
+public record Settings(long seed, City city, Fleet fleet, Customers customers, Fares fares, int ticksPerSecond, int workerThreads) {
 
     /** Changer l'une de ces valeurs régénère la carte. */
     public record City(int width, int height, double intersectionSpacing, int busLines,String roadLayout) {
@@ -112,6 +112,7 @@ public record Settings(long seed, City city, Fleet fleet, Customers customers, F
                         keys.decimal("fares.bus", 0, 50),
                         keys.decimal("fares.uberBase", 0, 50),
                         keys.decimal("fares.uberPerMinute", 0, 10)),
-                (int) keys.integer("engine.ticksPerSecond", 1, 200));
+                (int) keys.integer("engine.ticksPerSecond", 1, 200),
+                (int) keys.integer("engine.workerThreads", 1, 64));
     }
 }

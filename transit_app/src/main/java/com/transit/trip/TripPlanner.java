@@ -32,7 +32,7 @@ public final class TripPlanner {
         this.graph = new BusNetwork(map, transferMinutes);
     }
 
-    // TODO Q7 (★★) : mémoriser les itinéraires déjà calculés (cache HashMap) — voir docs/QUESTIONS.md
+    // Fait Q7 (★★) : mémoriser les itinéraires déjà calculés (cache HashMap) — voir docs/QUESTIONS.md
     private record StopPair(int origin, int destination) {
     }
     /**

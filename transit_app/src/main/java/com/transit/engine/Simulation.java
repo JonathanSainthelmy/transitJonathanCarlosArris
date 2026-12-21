@@ -12,6 +12,12 @@ import com.transit.settings.Settings;
 import com.transit.trip.Fares;
 import com.transit.trip.Ride;
 import com.transit.trip.TripPlanner;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.function.Consumer;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -35,7 +41,7 @@ import java.util.concurrent.locks.LockSupport;
  * <p>Les autres threads (l'EDT de Swing) ne font que lire le dernier snapshot et basculer les
  * commandes volatiles (vitesse, pause, heure de pointe).
  */
-public final class Simulation implements Runnable {
+public final class Simulation implements Runnable, AutoCloseable {
 
     /** Si le moteur prend plus de retard que ça, il arrête d'essayer de rattraper. */
     private static final long MAX_LAG_NANOS = 250_000_000L;
@@ -47,6 +53,8 @@ public final class Simulation implements Runnable {
     private final Metrics metrics = new Metrics();
     private final UberRequests uberRequests = new UberRequests();
     private final CustomerSpawner spawner;
+    private final int workerThreads;
+    private final ExecutorService workers;
 
     private final int ticksPerSecond;
     private final Fares fares;
@@ -61,6 +69,15 @@ public final class Simulation implements Runnable {
         Random random = new Random(settings.seed());
         this.seed = settings.seed();
         this.ticksPerSecond = settings.ticksPerSecond();
+        this.workerThreads = settings.workerThreads();
+
+        this.workers = Executors.newFixedThreadPool(
+                workerThreads,
+                Thread.ofPlatform()
+                        .daemon(true)
+                        .name("simulation-worker-", 1)
+                        .factory()
+        );
         this.fares = Fares.of(settings.fares());
 
         addBuses(map, settings.fleet());
@@ -97,23 +114,30 @@ public final class Simulation implements Runnable {
 
     @Override
     public void run() {
-        long nextTick = System.nanoTime();
-        while (!Thread.currentThread().isInterrupted()) {
-            if (!paused) {
-                tick();
+        try {
+            long nextTick = System.nanoTime();
+
+            while (!Thread.currentThread().isInterrupted()) {
+                if (!paused) {
+                    tick();
+                }
+
+                nextTick += tickPeriodNanos();
+                long wait = nextTick - System.nanoTime();
+
+                if (wait > 0) {
+                    LockSupport.parkNanos(wait);
+                } else if (-wait > MAX_LAG_NANOS) {
+                    nextTick = System.nanoTime();
+                }
             }
-            nextTick += tickPeriodNanos();
-            long wait = nextTick - System.nanoTime();
-            if (wait > 0) {
-                LockSupport.parkNanos(wait);
-            } else if (-wait > MAX_LAG_NANOS) {
-                nextTick = System.nanoTime(); // trop de retard : on abandonne l'arriéré plutôt que de s'emballer
-            }
+        } finally {
+            close();
         }
     }
 
     /** Fait avancer le monde d'un tick. Thread du moteur seulement (ou tests). */
-    public void tick() {
+    private void advanceTick() throws InterruptedException {
         tick++;
 
         // 1. Bus (un par un)
@@ -125,13 +149,13 @@ public final class Simulation implements Runnable {
         // 2. Uber (en parallèle) : les Uber libres se disputent les demandes ouvertes
         // TODO Q12 (★★★) : un dispatcher central qui apparie Uber et clients (PriorityQueue de paires) — voir docs/QUESTIONS.md
         uberRequests.refresh(customers);
-        ubers.parallelStream().forEach(u -> u.update(tick));
+        runPhase(ubers, u -> u.update(tick));
 
         // 3. Clients (en parallèle), en deux temps : tout le monde descend, puis tout le monde monte.
         //    parallelStream() ne rend la main qu'une fois tous les clients traités.
-        // TODO Q13 (★★★) : remplacer parallelStream par un ExecutorService (invokeAll) — voir docs/QUESTIONS.md
-        customers.parallelStream().forEach(c -> c.getOffIfArrived(tick));
-        customers.parallelStream().forEach(c -> c.boardIfPossible(tick));
+        // Fait Q13 (★★★) : remplacer parallelStream par un ExecutorService (invokeAll) — voir docs/QUESTIONS.md
+        runPhase(customers, c -> c.getOffIfArrived(tick));
+        runPhase(customers, c -> c.boardIfPossible(tick));
 
         // 4. Bilan (un par un)
         // TODO Q8 (★★) : retirer les clients qui abandonnent, avec une PriorityQueue triée par échéance — voir docs/QUESTIONS.md
@@ -142,6 +166,49 @@ public final class Simulation implements Runnable {
             metrics.recordSpawn();
         }
         publishSnapshot();
+    }
+
+    public void tick() {
+        try {
+            advanceTick();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    private <T> void runPhase(List<T> agents, Consumer<T> action)
+            throws InterruptedException {
+
+        int size = agents.size();
+        int taskCount = Math.min(workerThreads, size);
+
+        if (taskCount == 0) {
+            return;
+        }
+
+        List<Callable<Void>> tasks = new ArrayList<>(taskCount);
+
+        for (int i = 0; i < taskCount; i++) {
+
+            int start = i * size / taskCount;
+            int end = (i + 1) * size / taskCount;
+
+            List<T> slice = agents.subList(start, end);
+
+            tasks.add(() -> {
+                slice.forEach(action);
+                return null;
+            });
+        }
+
+        try {
+            for (Future<Void> future : workers.invokeAll(tasks)) {
+                future.get();
+            }
+        } catch (ExecutionException e) {
+            throw new IllegalStateException(
+                    "Échec d'une phase parallèle", e.getCause());
+        }
     }
 
     private void publishSnapshot() {
@@ -203,5 +270,10 @@ public final class Simulation implements Runnable {
 
     public List<Uber> ubers() {
         return List.copyOf(ubers);
+    }
+
+    @Override
+    public void close() {
+        workers.close();
     }
 }
