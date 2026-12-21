@@ -1,6 +1,8 @@
 package com.transit.ui;
 
 import com.transit.engine.Snapshot;
+import com.transit.model.CityMap;
+import com.transit.trip.ServiceArea;
 
 import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
@@ -27,9 +29,15 @@ class StudentPanel extends JPanel {
     private static final String EMPTY = "Vos fonctionnalités s'afficheront ici. "
             + "Voir docs/QUESTIONS.md et les TODO Q1 à Q15 dans le code.";
 
-    private final List<JLabel> labels = new ArrayList<>();
+    /** Taille de la zone desservie affichée (Q10), en minutes : chaque tronçon coûte une minute. */
+    private static final int SERVICE_AREA_MINUTES = 10;
 
-    StudentPanel() {
+    private final List<JLabel> labels = new ArrayList<>();
+    /** La ville ne change jamais : la zone desservie est calculée une seule fois, ici (Q10). */
+    private final String serviceAreaLine;
+
+    StudentPanel(CityMap map) {
+        serviceAreaLine = describeServiceArea(map);
         setBackground(Palette.BACKGROUND);
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
         setAlignmentX(Component.LEFT_ALIGNMENT);
@@ -61,9 +69,18 @@ class StudentPanel extends JPanel {
         ));
         // TODO Q8 : nombre de clients qui ont abandonné
         // TODO Q9 : statistiques des lignes calculées en SQL (ou dans la console)
-        // TODO Q10 : nombre d'intersections dans la zone de K minutes autour de l'arrêt le plus desservi
+        // FAIT Q10 : nombre d'intersections dans la zone de K minutes autour de l'arrêt le plus desservi
+        lines.add(serviceAreaLine);
         // TODO Q11 : les 10 derniers événements, le plus récent en haut
         show(lines.isEmpty() ? List.of(EMPTY) : lines);
+    }
+
+    /** Q10 : « Zone de 10 min autour de l'arrêt 23 : 18 intersections ». */
+    private static String describeServiceArea(CityMap map) {
+        return ServiceArea.aroundBusiestStop(map, SERVICE_AREA_MINUTES)
+                .map(zone -> String.format("Zone de %d min autour de l'arrêt %d : %d intersections",
+                        zone.minutes(), zone.stop(), zone.intersections()))
+                .orElse("Zone desservie : aucun arrêt sur cette carte");
     }
 
     /** Du HTML de largeur fixe : Swing passe alors à la ligne au lieu de couper le texte. */

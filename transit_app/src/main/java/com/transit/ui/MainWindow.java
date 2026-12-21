@@ -28,7 +28,7 @@ public class MainWindow extends JFrame {
         setLayout(new BorderLayout());
 
         SimulationPanel canvas = new SimulationPanel(map, simulation::snapshot);
-        DashboardPanel dashboard = new DashboardPanel(simulation);
+        DashboardPanel dashboard = new DashboardPanel(map, simulation);
         add(canvas, BorderLayout.CENTER);
         JScrollPane scroll = new JScrollPane(dashboard, ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED,
                 ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
