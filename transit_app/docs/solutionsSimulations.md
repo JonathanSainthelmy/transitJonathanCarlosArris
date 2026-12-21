@@ -153,6 +153,7 @@ Graph - Dijkstra générique: 1. La `PriorityQueue` donne toujours l'entrée la 
 4. Avec V nœuds et E pas, `find` est en O((V + E) log E) en temps, car chaque entrée ajoutée ou retirée de la file coûte O(log E). La mémoire est en O(V + E).
 
 Signé: Jonathan Sainthelmy
+
 Tests unitaires:
 
 Test de Jonathan (paquetage settings, SettingsTest.aValueThatIsNotANumberIsRefusedWithTheKeyName)
