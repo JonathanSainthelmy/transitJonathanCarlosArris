@@ -130,6 +130,29 @@ Metrics - les compteurs: 1. ¨counter++¨ sur un ¨long¨ n'est pas atomique, c'
 2. ¨AtomicLong¨ utilise un seul CAS sur une seule variable : avec beaucoup de threads qui écrivent, ils se disputent la même case et réessayent. ¨LongAdder¨ répartit les écritures sur plusieurs cellules et les additionne seulement dans ¨sum()¨. Chez nous, il y a beaucoup d'écritures et peu de lectures, donc ¨LongAdder¨ est plus rapide. ¨AtomicLong¨ est meilleur quand il faut une valeur exacte à chaque opération ou un CAS conditionnel, par exemple ¨accumulateAndGet(x, Math::max)¨ pour la plus longue attente (Q1).
 
 3. Avec ¨LongAdder¨, ¨MetricsRaceTest¨ et ¨BoardingRaceTest¨ passent. En remplaçant temporairement ¨delivered¨ par un ¨long¨, ¨MetricsRaceTest¨ échoue : ¨expected: <800000> but was: <708095>¨ (valeur différente à chaque exécution, selon l'ordonnancement des threads). Avec ¨LongAdder¨ remis, le test repasse.
+4. Model - les données de la ville: 1. `CityMap.neighbors(id)` renvoie `neighbors[id]`, une case d'un tableau `int[][]` qui contient les identifiants des voisins. Le tableau est construit par `buildAdjacency` en deux passes sur les tronçons. La première compte le degré de chaque nœud, ce qui permet de créer chaque tableau à la taille exacte. La seconde remplit les tableaux, dans les deux sens puisque les tronçons sont non orientés, à l'aide du compteur `fill[]`. Une `List<List<Integer>>` stockerait des objets `Integer` et des listes redimensionnables : plus de mémoire, plus d'indirections, et une structure modifiable alors que le réseau ne change jamais.
+
+2. Sans setter et avec `List.copyOf`, les nœuds, les tronçons et les lignes ne peuvent plus changer après la construction, même si l'appelant modifie ses propres listes. Plusieurs threads peuvent donc les lire sans synchronisation. Le paquetage `ui` en profite sur le thread de l'interface (EDT), pendant que le moteur lit la même carte sur ses threads. Limite : `neighbors(id)` renvoie le tableau interne, que l'appelant ne doit pas modifier. C'est une convention, pas une garantie du langage.
+
+3. Un arrêt est une intersection où au moins une ligne s'arrête (`isStop`). Un arrêt de correspondance est desservi par au moins deux lignes (`isTransferStop`). Un terminus est le premier ou le dernier nœud d'une ligne ; ils sont donnés par `terminals()`.
+
+4. Dans le scénario par défaut, la ville compte 811 nœuds et le nœud 0, une intersection, a un degré de 5.
+
+Settings - les réglages: 1. Les valeurs par défaut sont dans `src/main/resources/simulation.properties`. Quand on choisit `gros-bus`, `ScenarioChooser.choose` appelle `Scenarios.load("gros-bus")`, puis `Resources.open` ouvre `/scenarios/gros-bus.properties`. `Settings.withOverrides` lit d'abord les valeurs par défaut, puis les clés du scénario les remplacent. `Settings.from` convertit et vérifie les valeurs, presque toutes avec `Keys`. Enfin, `ScenarioChooser` renvoie à `Main` un `Choice` qui contient le nom et les réglages.
+
+2. `getResourceAsStream` lit les fichiers sur le classpath, avec le code compilé. La lecture ne dépend donc pas du dossier de travail et fonctionne aussi depuis un JAR. Avec le bouton Play, IntelliJ copie `src/main/resources` dans le classpath : les scénarios sont trouvés sans configurer de chemin.
+
+3. Avec `fleet.busCapacity = 0`, le scénario est refusé avec le message `fleet.busCapacity = 0 : hors plage [1 .. 100]`. C'est `Keys` (méthode `check`, appelée par `integer`) qui lance une `IllegalArgumentException`, et `ScenarioChooser` l'affiche dans la fenêtre « Scénario invalide ». C'est mieux qu'un plantage plus tard : l'erreur arrive avant le démarrage et nomme la clé fautive.
+
+Graph - Dijkstra générique: 1. La `PriorityQueue` donne toujours l'entrée la moins chère à explorer. Chaque `Entry` contient un nœud et le coût cumulé depuis les sources au moment de l'ajout.
+
+2. Quand on trouve un chemin moins cher vers un nœud déjà dans la file, on ajoute une nouvelle entrée et l'ancienne reste. À sa sortie, son coût dépasse `cost.get(node)` et elle est ignorée. La retirer tout de suite coûterait O(n) avec la `PriorityQueue` de Java.
+
+3. La version actuelle contient deux utilisations. Dans `BusLinePlanner.drawCandidate`, un nœud est l'indice d'une intersection et un pas coûte la longueur de la route × (1 + 3 × le nombre de lignes qui l'empruntent déjà). Dans `TripPlanner.calculateBusRoute`, un nœud est un `Boarding` (arrêt, ligne) et un pas coûte les minutes de trajet et d'arrêt, ou les minutes de correspondance. La troisième était `Roads.fastestRoute` pour les Uber (nœud du réseau routier, une minute par tronçon) ; elle utilise maintenant un parcours en largeur depuis la question Q14.
+
+4. Avec V nœuds et E pas, `find` est en O((V + E) log E) en temps, car chaque entrée ajoutée ou retirée de la file coûte O(log E). La mémoire est en O(V + E).
+
+Signé: Jonathan Sainthelmy
 
 
  
