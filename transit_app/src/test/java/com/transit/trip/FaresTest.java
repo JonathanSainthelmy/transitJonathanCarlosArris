@@ -26,4 +26,18 @@ class FaresTest {
         Fares fares = new Fares(350, 300, 60);
         assertEquals(300 + 30, fares.uberRideCents(Time.TICKS_PER_SIM_MINUTE / 2));
     }
+
+    //Test sur le calcul du prix d'une course Uber lorsque les tarifs sont nuls.
+    @Test
+    void anUberRideIsFreeWhenAllUberRatesAreZero() {
+        // Arrange
+        Fares fares = new Fares(350, 0, 0);
+
+        // Act
+        long price = fares.uberRideCents(
+                10L * Time.TICKS_PER_SIM_MINUTE);
+
+        // Assert
+        assertEquals(0L, price);
+    }
 }

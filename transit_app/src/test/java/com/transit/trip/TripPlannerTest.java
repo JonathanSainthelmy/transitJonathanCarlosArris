@@ -8,6 +8,7 @@ import static org.junit.jupiter.api.Assertions.assertSame;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotEquals;
@@ -80,7 +81,7 @@ class TripPlannerTest {
         assertEquals(List.of(new BusRide(line.number(), a, b)), planner.planByBus(a, b));
     }
 
-    //Q7 tests
+    //Q7 et tests unitaires
     @Test
     void sameTripReusesCachedRoute() {
 
@@ -90,11 +91,12 @@ class TripPlannerTest {
         List<BusRide> first = planner.planByBus(0, 3);
         List<BusRide> second = planner.planByBus(0, 3);
 
+        assertFalse(first.isEmpty());
         assertEquals(first, second);
         assertSame(first, second);
     }
 
-    //Q7Test
+    //Q7 et Test
     @Test
     void cachedRouteIsImmutable() {
 
