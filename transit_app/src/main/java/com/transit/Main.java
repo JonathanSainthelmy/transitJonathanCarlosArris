@@ -42,6 +42,10 @@ public class Main {
         System.out.printf("[Carte] %d nœuds, %d arêtes, %d lignes de bus (%d demandées), chargée en %d ms%n",
                 map.nodeCount(), map.edges().size(), map.busLines().size(), settings.city().busLines(),
                 (System.nanoTime() - start) / 1_000_000);
+        CityMap.Portrait portrait = map.portrait();
+        System.out.printf("[Graphe] degré moyen %.2f, intersection la plus connectée : %d (%d voisins), %d culs-de-sac%n",
+                portrait.averageDegree(), portrait.mostConnectedId(), portrait.mostConnectedDegree(),
+                portrait.deadEnds());
         try {
             CityReport.print(Path.of("transit.db"));
         } catch (SQLException e) {
