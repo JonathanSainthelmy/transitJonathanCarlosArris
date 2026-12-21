@@ -83,6 +83,13 @@ Signé: Carlos Herrera-Goya
 Pourquoi davantage de threads ne signifie-t-il pas toujours de meilleures performances ? R: L'augmentation du nombre de threads permet de répartir le travail, mais entraîne également des coûts de synchronisation, de gestion des tâches et de contention sur les ressources partagées. De plus, certaines phases du moteur restent séquentielles et le rythme maximal visé en ×16 est de 320 ticks/s.
 J'ai utilisé un ExecutorService à taille fixe pour contrôler le nombre de threads exécutant les phases parallèles de la simulation. Les listes d'agents sont divisées en tranches à l'aide de subList(), puis traitées par des tâches Callable. La méthode invokeAll() synchronise la fin des tâches avant de passer à la phase suivante. La complexité temporelle du parcours des agents est de O(C + U), avec C le nombre de clients et U le nombre d'Uber, sans compter leurs calculs internes. Dans des conditions idéales, ce travail peut être réparti entre N threads. La complexité spatiale supplémentaire est de O(N) pour la gestion des tâches et des threads.
 
+Test de 1 thread dans stress-test(engine.workerThreads): heure: 16:28 et rythme: 319,4 ticks/s
+Test de 2 threads dans stress-test(engine.workerThreads): heure: 16:35 et rythme: 322,6 ticks/s
+Test de 4 threads dans stress-test(engine.workerThreads): heure: 16:25 et rythme: 321,4 ticks/s
+Test de 8 threads dans stress-test(engine.workerThreads): heure: 16:42 et rythme: 319,6 ticks/s
+
+Bref, les quatre tests démontrent que le rythme restera autour de 320 ticks/s malgré le changement du nombre de threads.
+
 Signé: Carlos Herrera-Goya
 
 
