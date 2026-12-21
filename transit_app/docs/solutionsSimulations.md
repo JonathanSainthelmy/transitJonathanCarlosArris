@@ -160,6 +160,52 @@ Test de Jonathan (paquetage settings, SettingsTest.aValueThatIsNotANumberIsRefus
 - Comportement vérifié : une valeur non numérique est refusée avec un message qui nomme la clé.
 - Cas limite couvert : du texte (abc) là où un entier est attendu.
 
+Pourquoi enregistrer sur un clic plutôt qu'à chaque tick ?
+
+Écrire dans une base de données est lent, car cela sollicite le disque. À chaque tick, la simulation serait ralentie uniquement pour sauvegarder. Par ailleurs, comparer des scénarios ne demande qu'une ligne par séance : il est inutile de stocker des milliers de lignes quasi identiques. Le clic convient bien : il est rare, volontaire, et les quelques millisecondes d'écriture passent inaperçues.
+
+Pourquoi un PreparedStatement plutôt qu'un + ?
+
+Lorsqu'on insère une valeur dans le SQL avec un +, elle devient une partie de la requête. Avec un nom comme L'Heure, on obtient VALUES ('L'Heure') : l'apostrophe referme la chaîne trop tôt et provoque une erreur de syntaxe. Si une personne glisse volontairement du SQL dans la valeur ('); DROP TABLE run_stats; --), il sera réellement exécuté : c'est l'injection SQL.
+
+Avec un PreparedStatement, la requête est d'abord envoyée avec ses ?, puis les valeurs arrivent comme de simples données, jamais comme du code. Les apostrophes et les guillemets n'ont alors plus aucun effet sur la requête.
+
+signé Arris Haddad
+
+Nombre d'arrêts par ligne
+
+La requête utilise une jointure entre bus_line_nodes et nodes pour associer les lignes aux intersections.
+
+COUNT(*) compte les arrêts, GROUP BY regroupe les résultats par ligne et ORDER BY classe les lignes selon leur nombre d'arrêts.
+Ligne la plus longue
+
+La requête compte le nombre de nœuds associés à chaque ligne avec COUNT(*).
+ORDER BY nodes DESC classe les lignes de la plus longue à la plus courte et LIMIT 1 retourne uniquement la plus longue.
+
+ORDER BY nodes DESC classe les lignes de la plus longue à la plus courte et LIMIT 1 retourne uniquement la plus longue.
+signé Arris Haddad
+La génération en damier utilise un tableau à deux dimensions int[rows][columns] pour conserver les identifiants des intersections.
+
+La conversion des coordonnées vers l'identifiant se fait avec grid[row][column].
+
+Pour retrouver les coordonnées à partir d'un identifiant :
+- row = id / columns
+- column = id % columns
+  Chaque intersection est reliée à son voisin de droite et à son voisin du dessous.
+
+Le nombre total de routes avant tout retrait est :
+\[
+r(c-1)+c(r-1)
+\]
+
+où r représente le nombre de rangées et c le nombre de colonnes.
+
+Un léger décalage aléatoire (jitter) est ajouté aux intersections pour éviter une grille parfaitement artificielle.
+
+Le paramètre city.roadLayout permet de choisir entre deux modes :
+- organique : génération aléatoire des intersections.
+- damier : génération régulière en grille.
+- signé Arris Haddad
 
  
 
