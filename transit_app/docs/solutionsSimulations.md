@@ -99,6 +99,31 @@ Justification: J'ai écrit Roads.bfsRoute(map, from, to) : un BFS avec une Array
 
 Signé: Jonathan Sainthelmy
 
+Trip - les trajets: 1. Un ¨Boarding¨ est un record ¨Boarding(int stop, int line)¨ dans ¨BusNetwork¨ : « être à cet arrêt, sur cette ligne ». Dans ¨BusNetwork¨, ¨addRides¨ relie deux Boarding de la même ligne (arrêt précédent/suivant, avec le temps de trajet et la minute d'arrêt) et ¨addTransfers¨ relie, à un même arrêt, chaque ligne aux autres avec le coût ¨transferMinutes¨. Si le nœud était seulement l'arrêt, Dijkstra ne saurait pas sur quelle ligne est le client et ne pourrait pas compter la correspondance. Exemple : de A à C, la ligne 1 va directement en 10 min, ou la ligne 2 (A→B, 3 min) puis la ligne 3 (B→C, 3 min) avec 5 min de correspondance. Avec des nœuds « arrêt », on trouverait 6 min et on choisirait le mauvais trajet. Avec ¨Boarding¨, 3 + 5 + 3 = 11 min, donc la ligne directe gagne.
+
+2. ¨TripPlanner.planByBus¨ appelle ¨ShortestPath.find¨ (Dijkstra sur ¨BusNetwork¨), qui retourne un chemin de Boarding. ¨toRides¨ le parcourt une seule fois en gardant ¨rideStart¨, le Boarding où la course courante a commencé. Quand ¨current.line() != previous.line()¨, c'est une correspondance : on ajoute ¨new BusRide(previous.line(), rideStart.stop(), previous.stop())¨ et ¨rideStart = current¨. À la fin, on ajoute la dernière course avec ¨path.getLast()¨. Les arrêts consécutifs d'une même ligne sont regroupés en une seule ¨BusRide¨ : une course par ligne empruntée (complexité O(n)).
+
+3. ¨Ride¨ est ¨sealed¨ avec ¨permits BusRide, UberRide¨ : le compilateur connaît toutes les implémentations. Le ¨switch¨ sur ¨c.currentRide()¨ dans ¨Snapshot¨ n'a pas besoin de ¨default¨ : il est exhaustif, et si on ajoutait un nouveau type de course, le code ne compilerait plus tant que le nouveau cas n'est pas traité. Aucun cas ne peut être oublié en silence.
+
+4. Les montants sont additionnés très souvent (¨paidCents¨, ¨Metrics.busRevenueCents¨). Un ¨double¨ ne représente pas exactement 0,1 ou 0,35 (0.1 + 0.2 donne 0.30000000000000004), donc les totaux seraient faux et les comparaisons avec ¨==¨ échoueraient. En ¨long¨ de cents, l'addition est exacte, et ¨Fares.cents()¨ n'arrondit qu'une seule fois avec ¨Math.round¨.
+
+Agent - les acteurs: 1. Dans ¨Bus.update¨, si ¨movement.isIdle()¨ et que ¨dwellTicksLeft > 0¨, le bus attend. Sinon il appelle ¨departToNextNode()¨. Si ¨index + direction¨ sort des limites de la liste de nœuds, il est au terminus : ¨direction = -direction¨ (demi-tour), puis ¨movement.headTo(...)¨. Quand ¨movement.step()¨ termine un tronçon, ¨index += direction¨, et si le nœud est un arrêt, ¨dwellTicksLeft¨ est remis à ¨Time.STOP_DWELL_TICKS¨. Le bus fait donc des allers-retours sans fin.
+
+2. États de ¨Customer¨ : WAITING → IN_TRANSIT → ARRIVED, avec WAITING → ASSIGNED → IN_TRANSIT pour un Uber, et IN_TRANSIT → WAITING quand il y a une correspondance (¨finishRide¨ fait ¨rideIndex++¨). WAITING → IN_TRANSIT (bus) : ¨tryToBoard¨, appelé par le client. WAITING → ASSIGNED : ¨tryClaim()¨, appelé par un Uber. ASSIGNED → IN_TRANSIT : ¨pickedUp()¨, par l'Uber. IN_TRANSIT → ARRIVED ou WAITING : ¨finishRide¨, appelé par le client pour le bus (¨getOffAtLastStop¨) et par l'Uber pour l'Uber (¨droppedOff¨).
+
+3. ¨Bus¨ et ¨Uber¨ ont chacun un champ ¨Movement¨ et lui délèguent ¨headTo¨, ¨step¨, ¨x()¨ et ¨y()¨. Avec un héritage, ils partageraient une classe mère ¨Vehicle¨ alors que leur comportement est très différent (itinéraire fixe contre courses à la demande). La composition permet de réutiliser le déplacement sans lier les classes, et de tester ¨Movement¨ seul. Ils ne partagent que l'interface ¨Agent¨.
+
+4. ¨tryBoard()¨ lit ¨seated = passengers.get()¨, retourne false si plein, sinon essaie ¨compareAndSet(seated, seated + 1)¨. Si un autre thread a changé la valeur entre-temps, le CAS échoue et la boucle recommence avec la nouvelle valeur. Avec ¨if (passengers < capacity) passengers++;¨, capacité 3 et 2 passagers : le client A lit 2 (2 < 3, OK), le client B lit aussi 2 (OK, A n'a pas encore écrit), A écrit 3, B écrit 3. Les deux ont une place, mais le compteur dit 3 au lieu de 4 : le bus dépasse sa capacité et une place est perdue. ¨BoardingRaceTest¨ vérifie cela.
+
+5. ¨tryClaim()¨ fait ¨state.compareAndSet(WAITING, ASSIGNED)¨ sur un ¨AtomicReference¨. Si deux Uber voient WAITING, le premier CAS réussit et passe l'état à ASSIGNED, le second voit que l'état n'est plus WAITING, retourne false, et ¨claimNearestRequest¨ essaie le client suivant. Exactement un Uber gagne. Sans CAS, les deux liraient WAITING et iraient chercher le même client.
+
+6. ¨VehicleView¨ et ¨CustomerView¨ sont des records immuables : une photo de l'état à la fin d'un tick. Le thread de l'interface dessine pendant que le moteur modifie ¨Bus¨ (index, ¨Movement¨, passagers) sur un autre thread : lire ¨Bus¨ directement donnerait des données à moitié mises à jour. Avec des vues immuables publiées dans ¨Simulation.snapshot¨ (volatile), l'interface voit toujours un état cohérent, sans verrou, et ne peut rien modifier.
+
+Metrics - les compteurs: 1. ¨counter++¨ sur un ¨long¨ n'est pas atomique, c'est trois étapes : lire, ajouter 1, écrire. T1 lit 10, T2 lit 10, T1 écrit 11, T2 écrit 11 : deux incréments, mais le compteur n'a augmenté que de 1. Une mise à jour est perdue. Dans le projet, les clients appellent ¨recordBoarding¨, ¨recordDelivery¨ etc. en parallèle.
+
+2. ¨AtomicLong¨ utilise un seul CAS sur une seule variable : avec beaucoup de threads qui écrivent, ils se disputent la même case et réessayent. ¨LongAdder¨ répartit les écritures sur plusieurs cellules et les additionne seulement dans ¨sum()¨. Chez nous, il y a beaucoup d'écritures et peu de lectures, donc ¨LongAdder¨ est plus rapide. ¨AtomicLong¨ est meilleur quand il faut une valeur exacte à chaque opération ou un CAS conditionnel, par exemple ¨accumulateAndGet(x, Math::max)¨ pour la plus longue attente (Q1).
+
+3. Avec ¨LongAdder¨, ¨MetricsRaceTest¨ et ¨BoardingRaceTest¨ passent. En remplaçant temporairement ¨delivered¨ par un ¨long¨, ¨MetricsRaceTest¨ échoue : ¨expected: <800000> but was: <708095>¨ (valeur différente à chaque exécution, selon l'ordonnancement des threads). Avec ¨LongAdder¨ remis, le test repasse.
 
 
  
