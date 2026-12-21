@@ -55,4 +55,13 @@ class SettingsTest {
             assertEquals(onDisk, Set.copyOf(Scenarios.BUNDLED), "Scenarios.BUNDLED doit lister chaque fichier de scenarios/");
         }
     }
+    @Test
+    void aValueThatIsNotANumberIsRefusedWithTheKeyName(@TempDir Path dir) throws IOException {
+        Path scenario = Files.writeString(dir.resolve("s.properties"), "fleet.ubers = abc\n");
+
+        var error = assertThrows(IllegalArgumentException.class, () -> Settings.load(scenario));
+
+        assertTrue(error.getMessage().contains("fleet.ubers"), error.getMessage());
+        assertTrue(error.getMessage().contains("entier"), error.getMessage());
+    }
 }
