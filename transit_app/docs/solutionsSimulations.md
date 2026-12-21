@@ -16,7 +16,7 @@ Les limites du modèle du transit:
 | Limite du modèle | Ce qui cache | Amélioration possible |
 |----------|---------------|-------------------------|
 | Temps d'arrêt des bus constant   | Un bus qui embarque un seul client reste arrêté aussi longtemps qu'un bus qui en embarque plusieurs. Les durées des trajets peuvent donc être sous-estimées dans les scénarios très fréquentés. | Calculer le temps d'arrêt selon le nombre de passagers qui montent et descendent. |
-| Absence de coûts d'exploitatione | La simulation comptabilise les recettes, mais pas les dépenses liées au carburant, aux chauffeurs et à l'entretien. On ne peut donc pas conclure qu'augmenter le nombre de véhicules est économiquement rentable. | Ajouter des coûts fixes et variables pour chaque véhicule afin de calculer la rentabilité du réseau. |
+| Absence de coûts d'exploitation | La simulation comptabilise les recettes, mais pas les dépenses liées au carburant, aux chauffeurs et à l'entretien. On ne peut donc pas conclure qu'augmenter le nombre de véhicules est économiquement rentable. | Ajouter des coûts fixes et variables pour chaque véhicule afin de calculer la rentabilité du réseau. |
 | Absence de rues à sens unique | Les véhicules peuvent emprunter les routes dans les deux directions, ce qui simplifie les déplacements et peut réduire artificiellement la durée des itinéraires. | Utiliser un graphe orienté permettant de représenter les rues à sens unique et les restrictions de circulation. |
 
 Réponses envers l'exploration:
